@@ -359,6 +359,83 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search","a
   | "$LOCALAPPDATA/web-mcp-poc/mcp-bridge.exe"
 ```
 
+## 統合する場合
+
+自分のシステムに組み込むときに触る場所。
+
+### 差し替える定数
+
+| 場所 | 値 | 変えたときの影響 |
+|---|---|---|
+| `nm_host::HOST_NAME` | `com.webmcp.poc` | レジストリキー名とマニフェストの `name`。**再登録が必要** |
+| `nm_host::PIPE_NAME` | `web-mcp-poc` | パイプ名のベース。`-<pid>` は自動で付く |
+| `state_dir()` | `%LOCALAPPDATA%\web-mcp-poc` / `~/.web-mcp-poc` | exe・設定・`host.json` の置き場 |
+| `Config.extension_ids` | 1件 | 本番ID + ストアIDを配列で |
+| `extension/manifest.json` の `key` | 生成済み公開鍵 | 消すとIDがパス依存になる。ストア版からは必ず外す |
+| `recipes/` | `localhost.json` | サイトごとに1ファイル |
+
+`HOST_NAME` を変えると旧キーが `HKCU\...\NativeMessagingHosts\<旧名>` に残る。`uninstall` は現行の名前しか消さないので手で消す。
+
+### exeをspawnせず自分のプロセスに同居させる
+
+`mcp_bridge::handle()` はトランスポートを知らない純粋関数なので、stdioループを自前で書けばデーモンに組み込める。
+
+```rust
+let recipes = recipe::load_dir(&config.recipes_dir)?;
+let stdin = io::stdin();
+
+for line in stdin.lock().lines() {
+    let request: Value = serde_json::from_str(&line?)?;
+    let mut call_page = |payload: &Value| my_transport.call(payload);
+    if let Some(response) = mcp_bridge::handle(&request, &recipes, &mut call_page) {
+        println!("{}", serde_json::to_string(&response)?);
+    }
+}
+```
+
+`call_page` の中身（パイプ接続・token・再試行）は `crates/mcp-bridge/src/main.rs` の `PipeClient` をそのまま流用できる。
+
+### CIで回す
+
+`bun run smoke` は Chrome を使わない（偽Chromeとして 4byte framed を喋る）ので、そのままCIに置ける。Windowsランナーなら実物と同じパス解決で、`--offline` によりレジストリも触らない。
+
+```yaml
+- run: cargo test
+- run: bun install && bun run test
+- run: cargo build --release && node scripts/smoke-e2e.mjs
+```
+
+### レシピの破損検知
+
+セレクタはサイトの変更で必ず壊れる。レシピの `steps` を Playwright 用ランナーに食わせれば、拡張なしでCIで検知できる。opの集合を小さく保ってあるのはこのため。
+
+```js
+for (const step of recipe.steps) {
+  switch (step.op) {
+    case "fill":   await page.fill(step.sel, render(step.value, vars)); break;
+    case "click":  await page.click(step.sel); break;
+    case "waitFor": await page.waitForSelector(step.sel, { timeout: step.timeoutMs }); break;
+    // 残りは page-runner.js と同じ意味論で写す
+  }
+}
+```
+
+### セキュリティ
+
+- **ページ内容はプロンプトインジェクションの入力**。ツール結果に混ぜるなら「信頼できないデータ」として扱い、書き込み系ツールは既定で無効にする
+- パイプのtokenファイルは Windows だと既定ACLで同一ユーザーの任意プロセスが読める。配布物では `icacls` で絞るか DPAPI で包む
+- `allowed_origins` はワイルドカード不可。拡張IDを完全一致で
+- レシピはコード相当。ネットワークから取らない
+
+### 配布物にする場合
+
+| やつ | 内容 |
+|---|---|
+| コード署名 | 未署名のexe/インストーラは SmartScreen で止まる。OV/EV証明書で `signtool` |
+| インストーラ | `nm-host install` が実処理なので、Inno Setup から叩くだけ（per-user、`PrivilegesRequired=lowest`） |
+| 拡張 | Windowsはストア外CRXの導入が原則不可。ストア / `ExtensionInstallForcelist` / Load unpacked の3択 |
+| CRT | `+crt-static` でビルドすると VC++ ランタイム不要の単体exeになる |
+
 ## トラブルシューティング
 
 Chromeのネイティブログ:
