@@ -13,5 +13,7 @@
   "devDependencies": {
     "happy-dom": "^21.0.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "license": "MIT",
+  "repository": "https://github.com/MegaBlackLabel/web-mcp-poc"
 }
