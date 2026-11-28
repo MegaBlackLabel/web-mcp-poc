@@ -1,0 +1,17 @@
+{
+  "name": "web-mcp-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "site": "bun run site/server.ts",
+    "build": "cargo build --release",
+    "smoke": "node scripts/smoke-e2e.mjs",
+    "check": "cargo test && bun run test && node scripts/smoke-e2e.mjs"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "match": "http://127.0.0.1:8787/*",
+  "tools": [
+    {
+      "name": "search",
+      "description": "Search the dummy shop and return matching item names.",
+      "input": {
+        "q": {
+          "type": "string",
+          "required": true,
+          "description": "Substring to search for, e.g. \"ap\"."
+        }
+      },
+      "steps": [
+        { "op": "fill", "sel": "#q", "value": "${q}" },
+        { "op": "click", "sel": "#search" },
+        { "op": "waitFor", "sel": "#status", "text": "result(s)", "timeoutMs": 5000 },
+        { "op": "extract", "sel": "#status", "as": "status" },
+        { "op": "extractAll", "sel": "#list .item", "limit": 20, "as": "items" }
+      ],
+      "result": {
+        "items": "${items.items}",
+        "total": "${items.total}",
+        "truncated": "${items.truncated}",
+        "status": "${status}"
+      }
+    }
+  ]
+}

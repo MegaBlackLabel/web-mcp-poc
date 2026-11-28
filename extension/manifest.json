@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "web-mcp-poc bridge",
+  "version": "0.2.1",
+  "description": "Relays MCP tool calls from a native host to page recipes.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "nativeMessaging",
+    "scripting",
+    "tabs",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtSwn6EcccTp1+pIkdvshNn82taV9t28KG1tZ2Aq/D8FhE5dlxwxan7OLG3pX6xYVE8ZIEOi2n0o46tt6K0U+mwjc0ZyxWNhbdBH2dz7wVpvSD9VhHTAOdjKzRaemarqIUiAeerwMe3yxJfPfMoIdEepc+p9HXvYNHiZfmCp4OB+7AOPGQ4OCKaM1gJNQmj09EJloaAv+PxyBPZSeQXP/WCCFw5QgFfo0NOmHQSN855avgGS6vL31cfkwYRLGegWEZxFSULFzeKVW7k841juuYlXpZ1/gFxGc9ks+PZDggjRZUQiCgx6ADv/LbJHsO1Rp5q+PNdkT9K2mwU9M2ot4gQIDAQAB"
+}
